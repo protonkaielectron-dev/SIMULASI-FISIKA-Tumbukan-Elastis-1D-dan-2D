@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Fisika - Momentum Lab Pro</title>
+
+<style>
+  body {
+    display: flex; flex-direction: column; align-items: center;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f0f2f5; margin: 0; padding: 20px; color: #333;
+  }
+  
+  /* HEADER */
+  header {
+    text-align: center; margin-bottom: 20px; background: white; padding: 20px;
+    border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); width: 100%; max-width: 800px;
+    border-bottom: 4px solid #2980b9;
+  }
+  h1 { margin: 0; font-size: 24px; font-weight: 800; color: #2c3e50; text-transform: uppercase; }
+  h2 { margin: 5px 0; font-size: 16px; font-weight: 700; color: #34495e; }
+  h3 { margin: 2px 0 0; font-size: 13px; font-weight: 400; color: #7f8c8d; }
+
+  /* CONTAINER & PANEL */
+  .container { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .panel { width: 340px; padding: 20px; background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.08); border-radius: 12px; }
+
+  /* WRAPPER KANAN (CANVAS + TEORI) */
+  .simulation-wrapper { display: flex; flex-direction: column; gap: 15px; width: 600px; }
+
+  /* CONTROLS */
+  .control-group { margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; color: #444; }
+  select, input[type="number"] {
+    width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; 
+    font-size: 14px; background: #fff; box-sizing: border-box;
+  }
+  
+  /* LAB OPTIONS */
+  .lab-options {
+    background: #e8f6f3; border: 1px solid #d1f2eb; padding: 10px; border-radius: 6px; margin-top: 10px;
+  }
+  .checkbox-row { display: flex; align-items: center; margin-bottom: 5px; font-size: 13px; font-weight: 600; }
+  .checkbox-row input { width: auto; margin-right: 8px; cursor: pointer; }
+
+  /* BUTTONS */
+  .btn-container { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  button {
+    width: 100%; padding: 10px; font-size: 14px; cursor: pointer; border-radius: 6px; border: none; font-weight: 600; color: white; transition: 0.2s;
+  }
+  .btn-blue { background-color: #2980b9; } .btn-blue:hover { background-color: #21618c; }
+  .btn-red { background-color: #e74c3c; } .btn-red:hover { background-color: #c0392b; }
+  .btn-reset { background-color: #34495e; } .btn-reset:hover { background-color: #2c3e50; }
+
+  /* CANVAS */
+  canvas { background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); border-radius: 8px; border: 1px solid #ccc; width: 100%; }
+  
+  /* PANEL TEORI BARU */
+  .theory-panel {
+    background: #fff; padding: 15px; border-radius: 8px;
+    border-left: 5px solid #2980b9; font-size: 13px; line-height: 1.5;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  }
+  .theory-title { font-weight: 800; color: #2980b9; margin-bottom: 5px; text-transform: uppercase; }
+
+  /* UTILS */
+  .hidden { display: none; }
+  .desc-text { font-size: 11px; color: #666; font-style: italic; margin-top: 5px; line-height: 1.4; }
+  
+  /* MANUAL INPUT STYLING */
+  .manual-wrapper { display: flex; gap: 10px; margin-bottom: 5px; }
+  .manual-col { flex: 1; padding: 10px; border-radius: 6px; background: #f9f9f9; }
+  .manual-col.blue { border-top: 3px solid #2980b9; }
+  .manual-col.red { border-top: 3px solid #c0392b; }
+  .inp-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 600; }
+  .inp-row input { width: 50px; padding: 4px; font-size: 12px; text-align: center; }
+
+  /* INFO BOX */
+  .info {
+    margin-top: 15px; font-size: 12px; background: #f8f9fa; padding: 12px;
+    border-radius: 6px; border-left: 4px solid #2980b9;
+  }
+  .data-line { display: flex; justify-content: space-between; margin-bottom: 4px; border-bottom: 1px dashed #ddd;}
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>SIMULASI FISIKA</h1>
+  <h2>Tumbukan Elastis 1 Dimensi dan 2 Dimensi </h2>
+  <h3>By: 10224072 Hasnah R. Kallam</h3>
+</header>
+
+<div class="container">
+  
+  <div class="panel">
+    <div class="control-group">
+      <label>1. Pilih Model Simulasi:</label>
+      <select id="modelSelect" onchange="updateUI()">
+        <option value="">-- Pilih Model --</option>
+        <option value="1">Model 1: Tumbukan 1D </option>
+        <option value="2">Model 2: Tumbukan 2D </option>
+        <option value="3">Model 3: Laboratorium </option>
+      </select>
+    </div>
+
+    <div id="presetSection" class="control-group hidden">
+      <label>2. Pilih Skenario:</label>
+      <select id="presetSelect" onchange="loadSimulation()">
+        </select>
+      <div class="desc-text" id="presetDesc"></div>
+    </div>
+
+    <div id="manualSection" class="control-group hidden">
+      <label>2. Atur Parameter (Real-time Preview):</label>
+      <div class="manual-wrapper">
+        <div class="manual-col blue">
+          <div class="inp-row">Massa: <input type="number" id="m1" value="3" oninput="drawPreview()"></div>
+          <div class="inp-row">Speed: <input type="number" id="v1" value="5" oninput="drawPreview()"></div>
+          <div class="inp-row">Angle: <input type="number" id="a1" value="30" oninput="drawPreview()"></div>
+        </div>
+        <div class="manual-col red">
+          <div class="inp-row">Massa: <input type="number" id="m2" value="3" oninput="drawPreview()"></div>
+          <div class="inp-row">Speed: <input type="number" id="v2" value="5" oninput="drawPreview()"></div>
+          <div class="inp-row">Angle: <input type="number" id="a2" value="150" oninput="drawPreview()"></div>
+        </div>
+      </div>
+      
+      <div class="lab-options">
+        <label style="margin-bottom:5px; color:#16a085;">Fitur Laboratorium:</label>
+        <div class="checkbox-row">
+          <input type="checkbox" id="checkWalls"> Dinding Pantul (Biliar Mode)
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="checkTrails" checked> Visualisasi Jejak (Trails)
+        </div>
+        <div class="checkbox-row">
+            <input type="checkbox" id="checkVectors" checked> Vektor Dinamis
+        </div>
+      </div>
+
+    </div>
+
+    <div class="btn-container">
+      <button class="btn-blue" onclick="loadSimulation()">1. Muat Model (Read)</button>
+      <button class="btn-blue" onclick="startSimulation()">2. Mulai (Start)</button>
+      <button class="btn-red" onclick="stopSimulation()">Stop (Pause)</button>
+      <button class="btn-reset" onclick="resetSimulation()">Reset / Clear</button>
+    </div>
+
+    <div class="info" id="infoBox">
+      <b>Status:</b> Siap.
+    </div>
+  </div>
+
+  <div class="simulation-wrapper">
+    <canvas id="canvas" width="600" height="400"></canvas>
+    
+    <div id="theoryPanel" class="theory-panel hidden">
+      <div class="theory-title">KONSEP FISIKA:</div>
+      <div id="theoryContent"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/**
+ * MOMENTUM LAB PRO
+ * Revised: Model 1 Scenarios Updated, Theory Panel Added
+ */
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const infoBox = document.getElementById("infoBox");
+const theoryPanel = document.getElementById("theoryPanel");
+const theoryContent = document.getElementById("theoryContent");
+
+// --- DATA PRESET ---
+const scenarios = {
+  "1": [ // Model 1: 1D (Tumbukan Lurus) - SUDAH BENAR
+    { 
+      text: "A. Massa Sama, Kecepatan Sama", m1:2, v1:4, m2:2, v2:4, dy:0, 
+      desc: "Tukar kecepatan sempurna.",
+      expl: "🔵💥🔴 <b>Pertukaran Kecepatan:</b> Pada tumbukan lenting sempurna dengan massa identik, terjadi fenomena Pertukaran Kecepatan. Karena momentum awal sistem adalah nol (saling meniadakan), kedua benda akan terpental kembali dengan kelajuan yang sama persis seperti semula, hanya berlawanan arah. Tidak ada energi kinetik yang hilang."
+    },
+    { 
+      text: "B. Menabrak Target Diam", m1:2, v1:6, m2:2, v2:0, dy:0, 
+      desc: "Transfer energi total ke bola diam.",
+      expl: "🔵➡️⚫ <b>Transfer Energi Total:</b> Ini adalah kasus klasik. Ketika partikel bermassa sama menabrak target diam secara sentral dan elastis, penabrak akan berhenti seketika (v'=0). Seluruh momentum dan energi kinetiknya dipindahkan 100% ke target, yang kemudian bergerak dengan kecepatan awal penabrak. (Analogi: Ayunan Newton)"
+    },
+    { 
+      text: "C. Massa dan Keceptan Berbeda", m1:10, v1:2, m2:1, v2:8, dy:0, 
+      desc: "Resultan ditentukan Pusat Massa.",
+      expl: "⚖️ <b>Pusat Massa (CoM):</b> Pada kasus ini, hasil akhir ditentukan oleh Hukum Kekekalan Momentum Sistem. Poin kuncinya: Kecepatan Pusat Massa sistem tidak akan berubah sebelum dan sesudah tumbukan selama tidak ada gaya luar. Kecepatan akhir masing-masing partikel adalah resultan dari interaksi elastis di sekitar pusat massa tersebut."
+    }
+  ],
+  "2": [ // Model 2: 2D (Pembuktian Fisika) - REVISI SESUAI INSTRUKSI
+    { 
+      text: "A. Dominan Massa (m1 > m2)", m1: 4, v1: 5, m2: 2, v2: 0, dy: 10, a1:0, a2:0, 
+      desc: "m1 > m2. Efek Bulldozer.",
+      expl: "🚜 <b>Efek Bulldozer (Hamburan Maju):</b> Karena massa penabrak lebih besar, inersia-nya mendominasi sistem. Hukum kekekalan momentum membatasi sudut hamburan menjadi selalu lancip. Partikel biru tidak akan pernah memantul balik; ia akan terus 'menerobos' ke depan sambil menyeret momentum sistem."
+    },
+    { 
+      text: "B. Dominan Kecepatan (m1 < m2)", m1: 2, v1: 10, m2: 4, v2: 0, dy: 2, a1:0, a2:0, 
+      desc: "m1 < m2. Pantulan Balik.",
+      expl: "↩️ <b>Pantulan Balik (Backscattering):</b> Partikel ringan menabrak target berat ibarat bola pingpong menabrak bola bowling. Karena target memiliki inersia besar (sulit digerakkan), partikel ringan terpaksa membalikkan vektor momentumnya secara drastis (memantul ke arah datang) untuk menjaga kekekalan energi dan momentum total."
+    },
+    { 
+      text: "C. Massa Sama (m1 = m2)", m1: 3, v1: 5, m2: 3, v2: 0, dy: 12, a1:0, a2:0, 
+      desc: "Massa sama. Aturan 90 Derajat.",
+      expl: "📐 <b>Aturan 90 Derajat:</b> Ini adalah tanda khas tumbukan elastis 2D non-sentral. Ketika dua benda bermassa sama bertumbukan (satu diam), Hukum Kekekalan Energi (skalar) dan Hukum Kekekalan Momentum (vektor) hanya bisa terpenuhi secara bersamaan jika kedua benda berpisah membentuk sudut tegak lurus satu sama lain."
+    }
+  ]
+};
+
+// Global State
+let p1, p2;
+let running = false;
+let animationId;
+let collided = false;
+let initialStats = {};
+let frameCount = 0;
+
+// --- 1. UI SETUP ---
+function updateUI() {
+  const model = document.getElementById("modelSelect").value;
+  const pSec = document.getElementById("presetSection");
+  const mSec = document.getElementById("manualSection");
+  const pSel = document.getElementById("presetSelect");
+
+  pSec.classList.add("hidden");
+  mSec.classList.add("hidden");
+  theoryPanel.classList.add("hidden"); // Default hidden
+  pSel.innerHTML = "";
+  resetSimulation();
+
+  if (model === "1" || model === "2") {
+    pSec.classList.remove("hidden");
+    scenarios[model].forEach((item, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx; opt.innerText = item.text; pSel.appendChild(opt);
+    });
+    loadSimulation();
+  } 
+  else if (model === "3") {
+    mSec.classList.remove("hidden");
+    drawPreview(); 
+  }
+}
+
+// --- 2. LOAD & INIT ---
+function loadSimulation() {
+  running = false; collided = false; cancelAnimationFrame(animationId);
+  const model = document.getElementById("modelSelect").value;
+  let d; 
+
+  if (model === "3") {
+    // SETUP MODEL 3 (LABORATORIUM)
+    d = {
+      m1: parseFloat(document.getElementById("m1").value),
+      v1: parseFloat(document.getElementById("v1").value),
+      a1: parseFloat(document.getElementById("a1").value),
+      m2: parseFloat(document.getElementById("m2").value),
+      v2: parseFloat(document.getElementById("v2").value),
+      a2: parseFloat(document.getElementById("a2").value),
+      dy: null 
+    };
+    infoBox.innerHTML = "<b>Mode Lab:</b><br>Klik Start untuk memulai eksperimen.";
+    
+    // REVISI: MENAMPILKAN TEORI DUNIA NYATA PADA MODEL 3
+    theoryContent.innerHTML = `
+      <b>IMPLIKASI PADA CRUMPLE ZONE:</b><br><br>
+      Di dunia nyata—khususnya di jalan raya, kondisi tumbukan lenting sempurna adalah yang paling mematikan.<br><br>
+      Jika dua mobil bertabrakan secara lenting sempurna seperti bola-bola ini, mereka akan terpental hebat dengan perubahan kecepatan yang ekstrem. Berdasarkan hukum Impuls, perubahan momentum yang instan akan menghasilkan Gaya yang sangat besar, menghancurkan tubuh penumpang. Inilah sebabnya insinyur Fisika merancang <b>Crumple Zone (Zona Remuk)</b> pada mobil. Tujuannya adalah sengaja membuat tumbukan menjadi tidak lenting sama sekali. Zona remuk menyerap energi kinetik (mengubahnya menjadi panas dan kerusakan bodi) dan memperpanjang durasi waktu tabrakan. Sesuai rumus fisika, semakin lama waktu kontak, semakin kecil gaya fatal yang diterima penumpang. Kita mempelajari kondisi ideal di laboratorium ini justru untuk memahami bagaimana memanipulasinya demi menyelamatkan nyawa.
+    `;
+    theoryPanel.classList.remove("hidden"); // Tampilkan panel
+
+  } else {
+    // SETUP MODEL 1 & 2
+    const idx = document.getElementById("presetSelect").value;
+    const item = scenarios[model][idx];
+    
+    // LOGIKA PANEL PENJELASAN (Berlaku untuk Model 1 & 2)
+    if (item.expl) {
+        theoryContent.innerHTML = item.expl;
+        theoryPanel.classList.remove("hidden");
+    } else {
+        theoryPanel.classList.add("hidden");
+    }
+
+    if (model === "1") {
+        d = { m1: item.m1, v1: item.v1, a1: 0, m2: item.m2, v2: Math.abs(item.v2), a2: 180, dy: 0, desc: item.desc };
+    } else {
+        d = { m1: item.m1, v1: item.v1, a1: item.a1 || 0, m2: item.m2, v2: item.v2, a2: item.a2 || 0, dy: item.dy, desc: item.desc };
+    }
+    document.getElementById("presetDesc").innerHTML = d.desc || "";
+    infoBox.innerHTML = `<b>Skenario Dimuat:</b><br>${d.desc || "Siap."}`;
+  }
+
+  const rad1 = (d.a1 || 0) * Math.PI / 180;
+  const rad2 = (d.a2 || 0) * Math.PI / 180;
+
+  let y1 = 200, y2 = 200;
+  if (d.dy !== null && d.dy !== undefined) { y1 = 200 - d.dy; y2 = 200 + d.dy; }
+
+  // Init Particles
+  p1 = { 
+    m: d.m1, r: 12 + d.m1*1.5, x: 100, y: y1, 
+    vx: d.v1*Math.cos(rad1), vy: d.v1*Math.sin(rad1), 
+    color: "#2980b9", trail: [] 
+  };
+  p2 = { 
+    m: d.m2, r: 12 + d.m2*1.5, x: 500, y: y2, 
+    vx: d.v2*Math.cos(rad2), vy: d.v2*Math.sin(rad2), 
+    color: "#c0392b", trail: [] 
+  };
+
+  initialStats = {
+    pTotal: Math.hypot(p1.m*p1.vx + p2.m*p2.vx, p1.m*p1.vy + p2.m*p2.vy),
+    ekTotal: 0.5*p1.m*(p1.vx**2 + p1.vy**2) + 0.5*p2.m*(p2.vx**2 + p2.vy**2)
+  };
+
+  draw();
+} 
+
+// --- 3. PREVIEW SYSTEM ---
+function drawPreview() {
+  if(running) return;
+  const m1 = parseFloat(document.getElementById("m1").value) || 1;
+  const v1 = parseFloat(document.getElementById("v1").value) || 0;
+  const a1 = (parseFloat(document.getElementById("a1").value) || 0) * Math.PI/180;
+  const m2 = parseFloat(document.getElementById("m2").value) || 1;
+  const v2 = parseFloat(document.getElementById("v2").value) || 0;
+  const a2 = (parseFloat(document.getElementById("a2").value) || 0) * Math.PI/180;
+
+  const dp1 = { x: 100, y: 200, r: 12+m1*1.5, color: "#2980b9", vx: Math.cos(a1)*v1, vy: Math.sin(a1)*v1, m: m1 };
+  const dp2 = { x: 500, y: 200, r: 12+m2*1.5, color: "#c0392b", vx: Math.cos(a2)*v2, vy: Math.sin(a2)*v2, m: m2 };
+
+  ctx.clearRect(0,0,canvas.width, canvas.height);
+  drawGrid();
+  drawBallStatic(dp1); drawBallStatic(dp2);
+  drawGhostVector(dp1); drawGhostVector(dp2); 
+  infoBox.innerHTML = "<b>Mode Preview:</b><br>Garis putus-putus = Prediksi arah.";
+}
+
+function drawGhostVector(p) {
+  if (p.vx === 0 && p.vy === 0) return;
+  const angle = Math.atan2(p.vy, p.vx);
+  ctx.beginPath();
+  ctx.setLineDash([5, 5]); 
+  ctx.moveTo(p.x, p.y);
+  ctx.lineTo(p.x + Math.cos(angle)*800, p.y + Math.sin(angle)*800);
+  ctx.strokeStyle = "rgba(0,0,0,0.2)"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+// --- 4. ENGINE FISIKA (REVISED) ---
+function startSimulation() { 
+  if (!p1 || !p2) loadSimulation(); 
+  if(!running) { running = true; loop(); } 
+}
+function stopSim() { running = false; cancelAnimationFrame(animationId); }
+function resetSimulation() { 
+  stopSim(); p1=null; p2=null; frameCount=0;
+  ctx.clearRect(0,0,canvas.width, canvas.height); 
+  infoBox.innerHTML = "Status: Reset.";
+  theoryPanel.classList.add("hidden");
+  if(document.getElementById("modelSelect").value === "3") drawPreview();
+}
+
+function updatePhysics() {
+  updateBallPhysics(p1);
+  updateBallPhysics(p2);
+
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist < (p1.r + p2.r)) {
+    if(!collided) {
+        resolveCollision(dx, dy, dist);
+        collided = true;
+    }
+  } else {
+      if(dist > (p1.r + p2.r) + 2) collided = false;
+  }
+}
+
+function updateBallPhysics(p) {
+  p.x += p.vx; 
+  p.y += p.vy;
+  
+  // Ambil Model Aktif untuk Pengecekan
+  const currentModel = document.getElementById("modelSelect").value;
+
+  // FITUR 1: DINDING PANTUL (WALLS) - HANYA BERLAKU DI MODEL 3
+  if (currentModel === "3" && document.getElementById("checkWalls") && document.getElementById("checkWalls").checked) {
+    if (p.x - p.r < 0) { p.x = p.r; p.vx *= -1; } 
+    else if (p.x + p.r > canvas.width) { p.x = canvas.width - p.r; p.vx *= -1; }
+    
+    if (p.y - p.r < 0) { p.y = p.r; p.vy *= -1; } 
+    else if (p.y + p.r > canvas.height) { p.y = canvas.height - p.r; p.vy *= -1; }
+  }
+
+  // FITUR 2: JEJAK LINTASAN (TRAILS)
+  // Berlaku umum (tidak masalah untuk semua model) tapi defaultnya on di Model 3
+  if (frameCount % 3 === 0 && document.getElementById("checkTrails").checked) {
+    p.trail.push({x: p.x, y: p.y});
+    if(p.trail.length > 100) p.trail.shift();
+  }
+}
+
+function resolveCollision(dx, dy, dist) {
+  const nx = dx/dist; const ny = dy/dist;
+  const tx = -ny;     const ty = nx;
+
+  const v1n = nx*p1.vx + ny*p1.vy;
+  const v1t = tx*p1.vx + ty*p1.vy;
+  const v2n = nx*p2.vx + ny*p2.vy;
+  const v2t = tx*p2.vx + ty*p2.vy;
+
+  const m1 = p1.m, m2 = p2.m;
+  const v1nF = ((m1 - m2)*v1n + 2*m2*v2n) / (m1+m2);
+  const v2nF = ((m2 - m1)*v2n + 2*m1*v1n) / (m1+m2);
+
+  p1.vx = v1nF*nx + v1t*tx; p1.vy = v1nF*ny + v1t*ty;
+  p2.vx = v2nF*nx + v2t*tx; p2.vy = v2nF*ny + v2t*ty;
+
+  const overlap = (p1.r + p2.r - dist) / 2;
+  p1.x -= overlap*nx; p1.y -= overlap*ny;
+  p2.x += overlap*nx; p2.y += overlap*ny;
+}
+
+// --- 5. RENDER SYSTEM ---
+function drawGrid() {
+  ctx.strokeStyle = "#f4f4f4"; ctx.beginPath();
+  for(let i=0; i<600; i+=50) { ctx.moveTo(i,0); ctx.lineTo(i,400); }
+  for(let i=0; i<400; i+=50) { ctx.moveTo(0,i); ctx.lineTo(600,i); }
+  ctx.stroke();
+}
+
+function drawBallStatic(p) {
+  drawBallBody(p);
+  drawLabel(p);
+}
+
+function drawBallDynamic(p) {
+  if(document.getElementById("checkTrails").checked) {
+    drawTrail(p);
+  }
+  drawBallBody(p);
+  if(document.getElementById("checkVectors").checked) {
+    drawDynamicVector(p);
+  }
+  drawLabel(p);
+}
+
+function drawBallBody(p) {
+  ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+  ctx.fillStyle = p.color; ctx.fill();
+  ctx.strokeStyle = "#333"; ctx.lineWidth = 1; ctx.stroke();
+}
+
+function drawLabel(p) {
+  ctx.fillStyle = "white"; ctx.font = "10px Arial"; ctx.textAlign="center"; 
+  ctx.fillText(p.m+"kg", p.x, p.y+3);
+}
+
+function drawTrail(p) {
+  ctx.fillStyle = p.color;
+  for(let i=0; i<p.trail.length; i++) {
+    const alpha = (i / p.trail.length) * 0.5; 
+    ctx.globalAlpha = alpha;
+    ctx.beginPath(); ctx.arc(p.trail[i].x, p.trail[i].y, 2, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1.0;
+}
+
+function drawDynamicVector(p) {
+  const vScale = 10; 
+  ctx.beginPath(); ctx.moveTo(p.x, p.y);
+  ctx.lineTo(p.x + p.vx*vScale, p.y + p.vy*vScale);
+  ctx.strokeStyle = "#333"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.lineWidth = 1;
+}
+
+function draw() {
+  ctx.clearRect(0,0,canvas.width, canvas.height);
+  drawGrid();
+  if(p1 && p2) {
+    drawBallDynamic(p1); drawBallDynamic(p2);
+    updateInfoDisplay();
+  }
+}
+
+// --- INFO DISPLAY ---
+function updateInfoDisplay() {
+  if (!p1 || !p2) return;
+
+  const v1 = Math.hypot(p1.vx, p1.vy);
+  const v2 = Math.hypot(p2.vx, p2.vy);
+  
+  let ang1 = Math.atan2(p1.vy, p1.vx) * 180 / Math.PI;
+  let ang2 = Math.atan2(p2.vy, p2.vx) * 180 / Math.PI;
+
+  const pTot = Math.hypot(p1.m*p1.vx + p2.m*p2.vx, p1.m*p1.vy + p2.m*p2.vy);
+  const ekNow = 0.5*p1.m*v1*v1 + 0.5*p2.m*v2*v2;
+
+  const isMomKonsisten = Math.abs(initialStats.pTotal - pTot) < 0.1;
+  const isEKKonsisten = Math.abs(initialStats.ekTotal - ekNow) < 0.1;
+
+  infoBox.innerHTML = `
+    <div style="font-size:12px; font-weight:bold; border-bottom:1px solid #ccc; margin-bottom:5px;">ANALISIS LAB</div>
+    <div style="margin-bottom:4px; color:#2980b9;">
+      <b>P1 (Biru):</b> v' = <b>${v1.toFixed(2)}</b>, θ' = <b>${ang1.toFixed(1)}°</b>
+    </div>
+    <div style="margin-bottom:8px; color:#c0392b;">
+      <b>P2 (Merah):</b> v' = <b>${v2.toFixed(2)}</b>, θ' = <b>${ang2.toFixed(1)}°</b>
+    </div>
+    <div style="border-top:1px dashed #ccc; padding-top:4px;"><b>VALIDASI:</b></div>
+    <div class="data-line">
+      <span>Momentum:</span> 
+      <span style="color:${isMomKonsisten ? 'green' : 'red'}; font-weight:bold;">${pTot.toFixed(2)}</span>
+    </div>
+    <div class="data-line">
+      <span>Energi Kinetik:</span> 
+      <span style="color:${isEKKonsisten ? 'green' : 'red'}; font-weight:bold;">${ekNow.toFixed(1)} J</span>
+    </div>
+    ${isMomKonsisten ? '' : '<div style="font-size:10px; color:red; margin-top:5px;">* Momentum berubah karena ada gaya luar (Dinding).</div>'}
+  `;
+}
+
+function loop() {
+  if(running) { 
+      frameCount++; 
+      updatePhysics(); draw(); requestAnimationFrame(loop); 
+  }
+}
+
+// Global scope
+window.loadSimulation = loadSimulation;
+window.startSimulation = startSimulation;
+window.stopSimulation = stopSim;
+window.resetSimulation = resetSimulation;
+window.updateUI = updateUI;
+window.drawPreview = drawPreview;
+
+updateUI(); // Init Start
+
+</script>
+</body>
+</html>
